@@ -1,0 +1,45 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CollabTrack Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <h1>CollabTrack</h1>
+    <h2>Welcome, {{ user.name }}!</h2>
+
+    <h3>Create a New Project</h3>
+
+    <form method="POST" action="/create_project">
+        <input type="text" name="name"
+               placeholder="Project Name" required>
+        <br><br>
+
+        <textarea name="description"
+                  placeholder="Project Description"></textarea>
+        <br><br>
+
+        <button type="submit">Create Project</button>
+    </form>
+
+    <hr>
+
+    <h2>Your Projects</h2>
+
+    {% for project in projects %}
+        <div>
+            <h3>{{ project.name }}</h3>
+            <p>{{ project.description }}</p>
+            <a href="/project/{{ project.id }}">Open Project</a>
+        </div>
+        <hr>
+    {% else %}
+        <p>No projects created yet.</p>
+    {% endfor %}
+
+    <a href="/logout">Logout</a>
+
+</body>
+</html>

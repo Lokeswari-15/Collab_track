@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ project.name }} - CollabTrack</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!-- Project Details -->
+    <h1>{{ project.name }}</h1>
+    <p>{{ project.description }}</p>
+    <hr>
+
+    <!-- Flash Messages -->
+    <h2>Messages</h2>
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+    <hr>
+
+    <!-- Team Members -->
+    <h2>Team Members</h2>
+    {% for member in team_members %}
+        <p>{{ member.name }} ({{ member.email }})</p>
+    {% else %}
+        <p>No team members yet.</p>
+    {% endfor %}
+    <h3>Add New Member</h3>
+    <form method="POST"
+          action="{{ url_for('add_member', project_id=project.id) }}">
+        <input
+            type="email"
+            name="email"
+            placeholder="Enter registered user's email"
+            required
+        >
+        <button type="submit">Add Member</button>
+    </form>
+    <hr>
+
+    <!-- Create New Task -->
+    <h2>Create New Task</h2>
+    <form method="POST"
+          action="{{ url_for('create_task', project_id=project.id) }}">
+        <input
+            type="text"
+            name="title"
+            placeholder="Task Title"
+            required
+        >
+        <br><br>
+        <textarea
+            name="description"
+            placeholder="Task Description">
+        </textarea>
+        <br><br>
+        <label>Priority:</label>
+        <select name="priority">
+            <option value="Low">Low</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="High">High</option>
+        </select>
+        <br><br>
+        <label>Assign To:</label>
+        <select name="assigned_to">
+            <option value="">Unassigned</option>
+            {% for member in team_members %}
+                <option value="{{ member.id }}">
+                    {{ member.name }}
+                </option>
+            {% endfor %}
+        </select>
+        <br><br>
+        <button type="submit">Add Task</button>
+    </form>
+    <hr>
+
+    <!-- Task Board -->
+    <h2>Task Board</h2>
+    {% for status in ["To Do", "In Progress", "Done"] %}
+        <h3>{{ status }}</h3>
+        {% for task in tasks if task.status == status %}
+            <div>
+                <h4>{{ task.title }}</h4>
+                <p>{{ task.description }}</p>
+                <p>
+                    <strong>Priority:</strong> {{ task.priority }}
+                </p>
+
+                <!-- Assigned Member -->
+                <p>
+                    <strong>Assigned To:</strong>
+                    {% if task.assigned_to %}
+                        {% for member in team_members %}
+                            {% if member.id == task.assigned_to %}
+                                {{ member.name }}
+                            {% endif %}
+                        {% endfor %}
+                    {% else %}
+                        Unassigned
+                    {% endif %}
+                </p>
+
+                <!-- Update Task Status -->
+                <form method="POST"
+                      action="{{ url_for('update_task_status', task_id=task.id) }}">
+                    <label>Update Status:</label>
+                    <select name="status">
+                        <option value="To Do"
+                            {% if task.status == "To Do" %}selected{% endif %}>
+                            To Do
+                        </option>
+                        <option value="In Progress"
+                            {% if task.status == "In Progress" %}selected{% endif %}>
+                            In Progress
+                        </option>
+                        <option value="Done"
+                            {% if task.status == "Done" %}selected{% endif %}>
+                            Done
+                        </option>
+                    </select>
+                    <button type="submit">Update Status</button>
+                </form>
+                <hr>
+
+                <!-- Task Comments -->
+                <h4>Comments</h4>
+                {% for comment in task_comments[task.id] %}
+                    <p>{{ comment.content }}</p>
+                    <small>
+                        Posted by:
+                        {{ comment_users.get(comment.user_id).name
+                           if comment_users.get(comment.user_id)
+                           else "Unknown User" }}
+                        |
+                        {{ comment.created_at.strftime('%d-%m-%Y %H:%M') }}
+                    </small>
+                {% else %}
+                    <p>No comments yet.</p>
+                {% endfor %}
+
+                <!-- Add Comment -->
+                <h4>Add Comment</h4>
+                <form method="POST"
+                      action="{{ url_for('add_comment', task_id=task.id) }}">
+                    <textarea
+                        name="content"
+                        placeholder="Write a comment..."
+                        required>
+                    </textarea>
+                    <br>
+                    <button type="submit">Add Comment</button>
+                </form>
+            </div>
+            <hr>
+        {% endfor %}
+    {% endfor %}
+    <hr>
+
+    <!-- Project Activity History -->
+    <h2>Project Activity History</h2>
+    {% for activity in activities %}
+        <div>
+            <p>{{ activity.action }}</p>
+            <small>
+                By:
+                {{ activity_users.get(activity.user_id).name
+                   if activity_users.get(activity.user_id)
+                   else "Unknown User" }}
+                |
+                {{ activity.created_at.strftime('%d-%m-%Y %H:%M') }}
+            </small>
+        </div>
+        <hr>
+    {% else %}
+        <p>No activities recorded yet.</p>
+    {% endfor %}
+    <!-- Back to Dashboard -->
+    <a href="{{ url_for('dashboard') }}">
+        Back to Dashboard
+    </a>
+    <!-- Real-Time Updates -->
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script>
+        const socket = io();
+        socket.on("connect", function() {
+            socket.emit("join_project", {
+                project_id: {{ project.id }}
+            });
+        });
+        socket.on("task_changed", function(data) {
+            console.log(data.message);
+            window.location.reload();
+        });
+    </script>
+</body>
+</html>
