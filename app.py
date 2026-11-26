@@ -1,4 +1,5 @@
 from flask_socketio import SocketIO, join_room
+from dotenv import load_dotenv
 from flask import Flask, render_template, request, redirect, url_for, flash
 from flask_login import (
     LoginManager,
@@ -12,11 +13,23 @@ from models import (
     db, User, Project, Task, ProjectMember, TaskComment, Activity
 )
 import os
+load_dotenv()
 
 # Initialize Flask application
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "collabtrack-development-key"
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///collabtrack.db"
+app.config["SECRET_KEY"] = os.getenv(
+    "SECRET_KEY",
+    "collabtrack-development-key"
+)
+database_url = os.getenv("DATABASE_URL", "sqlite:///collabtrack.db")
+
+if database_url.startswith("postgresql://"):
+    database_url = database_url.replace(
+        "postgresql://",
+        "postgresql+psycopg2://",
+        1
+    )
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 # Initialize database
